@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NIM Vault">
+<title>The NIM Vault</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --blur: blur(40px) saturate(200%);
+  --blur-sm: blur(20px) saturate(180%);
+  --glass: rgba(255,255,255,0.13);
+  --glass-border: rgba(255,255,255,0.28);
+  --text: rgba(255,255,255,0.95);
+  --text-2: rgba(255,255,255,0.62);
+  --text-3: rgba(255,255,255,0.38);
+  --income: #32d74b;
+  --expense: #ff453a;
+  --saving: #bf5af2;
+  --blue: #0a84ff;
+  --shadow: 0 8px 32px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.18);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.4);
+  --inset: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(0,0,0,0.1);
+}
+
+html, body { height: 100%; font-family: 'DM Sans', -apple-system, sans-serif; background: #080c14; color: var(--text); overflow: hidden; }
+
+/* ANIMATED BACKGROUND */
+.bg { position: fixed; inset: 0; z-index: 0; }
+.bg-orb { position: absolute; border-radius: 50%; filter: blur(90px); animation: drift 14s ease-in-out infinite alternate; }
+.bg-orb:nth-child(1) { width: 380px; height: 380px; background: radial-gradient(circle, rgba(16,80,54,0.9), transparent 70%); top: -120px; left: -100px; animation-delay: 0s; }
+.bg-orb:nth-child(2) { width: 300px; height: 300px; background: radial-gradient(circle, rgba(8,50,100,0.85), transparent 70%); bottom: 60px; right: -80px; animation-delay: -5s; }
+.bg-orb:nth-child(3) { width: 220px; height: 220px; background: radial-gradient(circle, rgba(60,14,80,0.8), transparent 70%); top: 38%; left: 25%; animation-delay: -9s; }
+.bg-orb:nth-child(4) { width: 180px; height: 180px; background: radial-gradient(circle, rgba(80,30,14,0.7), transparent 70%); bottom: 28%; left: -50px; animation-delay: -3s; }
+@keyframes drift { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(28px,18px) scale(1.12); } }
+
+/* APP */
+.app { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; }
+
+/* HEADER */
+.header { padding: calc(env(safe-area-inset-top, 44px) + 10px) 16px 0; flex-shrink: 0; }
+.header-glass {
+  background: rgba(255,255,255,0.11);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
+  padding: 14px 18px 12px;
+  box-shadow: var(--shadow), var(--inset);
+  margin-bottom: 10px;
+  position: relative;
+  overflow: hidden;
+}
+.header-glass::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background: linear-gradient(90deg,transparent,rgba(255,255,255,0.5),transparent); }
+
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.app-title { font-family: 'Syne', sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
+
+.sync-pill {
+  font-size: 11px; padding: 5px 11px; border-radius: 20px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  color: var(--text-2); cursor: pointer; display: flex; align-items: center; gap: 5px;
+  box-shadow: var(--inset); transition: all 0.2s;
+}
+.sync-pill.on { color: var(--income); border-color: rgba(50,215,75,0.4); background: rgba(50,215,75,0.1); }
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.month-nav { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.m-btn {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  color: var(--text); font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--inset); transition: all 0.15s;
+}
+.m-btn:active { transform: scale(0.88); }
+.month-lbl { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; min-width: 140px; text-align: center; letter-spacing: -0.3px; }
+
+/* TABS */
+.nav-wrap { padding: 0 16px; flex-shrink: 0; margin-bottom: 10px; }
+.nav-tabs {
+  display: flex; background: rgba(255,255,255,0.07);
+  backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
+  border: 1px solid var(--glass-border); border-radius: 18px; padding: 4px; gap: 3px;
+  box-shadow: var(--shadow), var(--inset);
+}
+.nav-tab {
+  flex: 1; padding: 9px 4px; border-radius: 14px; border: none; background: transparent;
+  color: var(--text-2); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+}
+.nav-tab.active {
+  background: rgba(255,255,255,0.16); color: var(--text);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.22), var(--inset);
+  border: 1px solid rgba(255,255,255,0.26);
+}
+
+/* SCROLL */
+.scroll-area { flex: 1; overflow-y: auto; padding: 0 16px calc(env(safe-area-inset-bottom,20px) + 16px); -webkit-overflow-scrolling: touch; }
+.scroll-area::-webkit-scrollbar { display: none; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* GLASS CARD */
+.glass-card {
+  background: rgba(255,255,255,0.10);
+  backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px; padding: 16px;
+  box-shadow: var(--shadow), var(--inset);
+  position: relative; overflow: hidden; margin-bottom: 12px;
+}
+.glass-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent); }
+
+.sec-label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
+
+/* SUMMARY */
+.sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.sum-card {
+  background: rgba(255,255,255,0.10); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
+  border: 1px solid var(--glass-border); border-radius: 22px; padding: 16px 14px;
+  box-shadow: var(--shadow), var(--inset); position: relative; overflow: hidden;
+}
+.sum-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent); }
+.sum-card.full { grid-column: 1/-1; }
+.sum-lbl { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+.sum-icon { position: absolute; right: 14px; top: 14px; font-size: 18px; opacity: 0.45; }
+.sum-val { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -1px; }
+.c-inc { color: var(--income); } .c-exp { color: var(--expense); } .c-sav { color: var(--saving); }
+
+/* DONUT */
+.donut-container { display: flex; align-items: center; gap: 14px; }
+.donut-legend { flex: 1; }
+.leg-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.leg-lbl { font-size: 12px; flex: 1; color: var(--text-2); }
+.leg-pct { font-size: 12px; font-weight: 600; }
+
+/* BAR CHART */
+.b-row { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; }
+.b-lbl { font-size: 10px; color: var(--text-3); width: 26px; flex-shrink: 0; }
+.b-side { flex: 1; }
+.b-track { height: 5px; background: rgba(255,255,255,0.09); border-radius: 3px; overflow: hidden; margin-bottom: 3px; }
+.b-fill { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+.b-nums { font-size: 9px; color: var(--text-3); display: flex; justify-content: space-between; }
+
+/* TX LIST */
+.tx-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.tx-item:last-child { border: none; }
+.tx-ico { width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.14); }
+.tx-info { flex: 1; min-width: 0; }
+.tx-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-meta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.tx-amt { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; flex-shrink: 0; }
+.tx-del { background: none; border: none; color: var(--text-3); cursor: pointer; font-size: 15px; padding: 4px 0 4px 8px; }
+
+/* FORM */
+.form-g { margin-bottom: 12px; }
+.form-lbl { display: block; font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+.g-input {
+  width: 100%; background: rgba(255,255,255,0.08); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
+  border: 1px solid rgba(255,255,255,0.17); border-radius: 14px;
+  color: var(--text); font-family: 'DM Sans', -apple-system, sans-serif; font-size: 15px;
+  padding: 13px 15px; outline: none; transition: all 0.2s; -webkit-appearance: none;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.15);
+}
+.g-input:focus { border-color: rgba(255,255,255,0.38); background: rgba(255,255,255,0.13); }
+.g-input option { background: #1c1c2e; }
+
+.type-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.t-btn {
+  flex: 1; padding: 11px 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.07); color: var(--text-2); font-family: 'DM Sans', sans-serif;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; box-shadow: var(--inset);
+}
+.t-btn.s-inc { background: rgba(50,215,75,0.16); border-color: rgba(50,215,75,0.45); color: var(--income); }
+.t-btn.s-exp { background: rgba(255,69,58,0.16); border-color: rgba(255,69,58,0.45); color: var(--expense); }
+
+.btn-main {
+  width: 100%; padding: 15px; border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.16);
+  backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
+  color: var(--text); font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+  cursor: pointer; box-shadow: var(--shadow), var(--inset); transition: all 0.15s; margin-top: 4px;
+}
+.btn-main:active { transform: scale(0.97); opacity: 0.85; }
+
+/* GOAL */
+.goal-card {
+  background: rgba(255,255,255,0.09); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
+  border: 1px solid rgba(255,255,255,0.16); border-radius: 20px; padding: 14px;
+  box-shadow: var(--shadow), var(--inset); position: relative; overflow: hidden; margin-bottom: 10px;
+}
+.goal-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent); }
+.goal-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.goal-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+.goal-sub { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+.goal-pct { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: var(--saving); }
+.goal-track { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+.goal-fill { height: 100%; background: linear-gradient(90deg, var(--saving), var(--blue)); border-radius: 3px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+
+/* MODAL */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  z-index: 1000; display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: rgba(18,20,32,0.96); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border); border-radius: 28px 28px 0 0;
+  padding: 20px 22px calc(env(safe-area-inset-bottom, 24px) + 22px);
+  width: 100%; max-width: 430px;
+  box-shadow: var(--shadow-lg), var(--inset);
+  transform: translateY(24px); transition: transform 0.32s cubic-bezier(.4,0,.2,1);
+}
+.overlay.open .modal { transform: translateY(0); }
+.modal-handle { width: 36px; height: 4px; background: rgba(255,255,255,0.18); border-radius: 2px; margin: 0 auto 20px; }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+.modal-sub { font-size: 14px; color: var(--text-2); margin-bottom: 20px; line-height: 1.55; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: calc(env(safe-area-inset-bottom,20px) + 86px); left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: rgba(22,24,40,0.96); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
+  border: 1px solid rgba(255,255,255,0.16); border-radius: 22px;
+  padding: 12px 20px; font-size: 14px; font-weight: 500; z-index: 500;
+  opacity: 0; transition: all 0.28s cubic-bezier(.4,0,.2,1); pointer-events: none; white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.empty { text-align: center; padding: 36px 0; color: var(--text-3); }
+.empty-ico { font-size: 34px; margin-bottom: 8px; }
+.empty-txt { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+</div>
+
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-glass">
+      <div class="header-top">
+        <div class="app-title">🔐 The NIM Vault</div>
+        <div class="sync-pill" id="syncPill" onclick="openSync()">
+          <div class="sync-dot"></div>
+          <span id="syncLbl">Sync instellen</span>
+        </div>
+      </div>
+      <div class="month-nav">
+        <button class="m-btn" onclick="changeMon(-1)">‹</button>
+        <div class="month-lbl" id="monLbl">—</div>
+        <button class="m-btn" onclick="changeMon(1)">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav-wrap">
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="goPage('overzicht',this)">Overzicht</button>
+      <button class="nav-tab" onclick="goPage('nieuw',this)">＋ Nieuw</button>
+      <button class="nav-tab" onclick="goPage('lijst',this)">Lijst</button>
+      <button class="nav-tab" onclick="goPage('doelen',this)">Doelen</button>
+    </div>
+  </div>
+
+  <!-- SCROLL -->
+  <div class="scroll-area">
+
+    <!-- OVERZICHT -->
+    <div class="page active" id="page-overzicht">
+      <div style="height:4px"></div>
+      <div class="sum-grid">
+        <div class="sum-card">
+          <div class="sum-icon">⬆</div>
+          <div class="sum-lbl">Inkomsten</div>
+          <div class="sum-val c-inc" id="totInc">€0</div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-icon">⬇</div>
+          <div class="sum-lbl">Uitgaven</div>
+          <div class="sum-val c-exp" id="totExp">€0</div>
+        </div>
+        <div class="sum-card full">
+          <div class="sum-icon">⚖</div>
+          <div class="sum-lbl">Saldo deze maand</div>
+          <div class="sum-val" id="totBal">€0</div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="sec-label">Uitgaven per categorie</div>
+        <div id="donutArea"><div class="empty"><div class="empty-ico">🍩</div><div class="empty-txt">Nog geen uitgaven</div></div></div>
+      </div>
+      <div class="glass-card">
+        <div class="sec-label">6 maanden overzicht</div>
+        <div id="barChart"></div>
+      </div>
+    </div>
+
+    <!-- NIEUW -->
+    <div class="page" id="page-nieuw">
+      <div style="height:4px"></div>
+      <div class="glass-card">
+        <div class="type-row">
+          <button class="t-btn s-inc" id="bt-inc" onclick="setType('income')">⬆ Inkomst</button>
+          <button class="t-btn" id="bt-exp" onclick="setType('expense')">⬇ Uitgave</button>
+        </div>
+        <div class="form-g">
+          <label class="form-lbl">Omschrijving</label>
+          <input class="g-input" type="text" id="txName" placeholder="bijv. Salaris, Boodschappen...">
+        </div>
+        <div class="form-g">
+          <label class="form-lbl">Bedrag (€)</label>
+          <input class="g-input" type="number" id="txAmt" placeholder="0,00" min="0" step="0.01" inputmode="decimal">
+        </div>
+        <div class="form-g">
+          <label class="form-lbl">Categorie</label>
+          <select class="g-input" id="txCat">
+            <option value="🏠 Huur">🏠 Huur/Hypotheek</option>
+            <option value="🛒 Boodschappen" selected>🛒 Boodschappen</option>
+            <option value="🚗 Vervoer">🚗 Vervoer</option>
+            <option value="🍽️ Uit eten">🍽️ Uit eten</option>
+            <option value="👗 Kleding">👗 Kleding</option>
+            <option value="💊 Gezondheid">💊 Gezondheid</option>
+            <option value="📱 Abonnementen">📱 Abonnementen</option>
+            <option value="🎮 Entertainment">🎮 Entertainment</option>
+            <option value="🖨️ 3D Print">🖨️ 3D Print</option>
+            <option value="💰 Salaris">💰 Salaris</option>
+            <option value="💸 Overig">💸 Overig</option>
+          </select>
+        </div>
+        <div class="form-g">
+          <label class="form-lbl">Datum</label>
+          <input class="g-input" type="date" id="txDate">
+        </div>
+        <button class="btn-main" onclick="addTx()">Toevoegen</button>
+      </div>
+    </div>
+
+    <!-- LIJST -->
+    <div class="page" id="page-lijst">
+      <div style="height:4px"></div>
+      <div class="glass-card">
+        <div class="sec-label" id="listLbl">Transacties</div>
+        <div id="txList"><div class="empty"><div class="empty-ico">📭</div><div class="empty-txt">Geen transacties</div></div></div>
+      </div>
+    </div>
+
+    <!-- DOELEN -->
+    <div class="page" id="page-doelen">
+      <div style="height:4px"></div>
+      <div class="glass-card">
+        <div class="sec-label">Nieuw spaardoel</div>
+        <div class="form-g">
+          <label class="form-lbl">Naam</label>
+          <input class="g-input" type="text" id="gName" placeholder="bijv. Vakantie, Nieuwe printer...">
+        </div>
+        <div class="form-g">
+          <label class="form-lbl">Doelbedrag (€)</label>
+          <input class="g-input" type="number" id="gTarget" placeholder="0,00" min="0" step="0.01" inputmode="decimal">
+        </div>
+        <div class="form-g">
+          <label class="form-lbl">Al gespaard (€)</label>
+          <input class="g-input" type="number" id="gCurrent" placeholder="0,00" min="0" step="0.01" inputmode="decimal">
+        </div>
+        <div class="form-g">
+          <label class="form-lbl">Streefdatum</label>
+          <input class="g-input" type="date" id="gDate">
+        </div>
+        <button class="btn-main" onclick="addGoal()">Doel toevoegen</button>
+      </div>
+      <div id="goalList"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SYNC MODAL -->
+<div class="overlay" id="overlay" onclick="handleOverlay(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔗 Samen bijhouden</div>
+    <div class="modal-sub">Verzin samen een gedeelde code met Ilse. Typ dezelfde code op allebei jullie telefoons en jullie zien elkaars transacties en doelen direct.</div>
+    <div class="form-g">
+      <label class="form-lbl">Gedeelde code</label>
+      <input class="g-input" type="text" id="syncCode" placeholder="bijv. neeltje-en-ilse" autocapitalize="none" autocorrect="off" spellcheck="false">
+    </div>
+    <button class="btn-main" onclick="connectSync()" style="margin-bottom:10px">Verbinden</button>
+    <button class="btn-main" id="discBtn" onclick="disconnectSync()" style="background:rgba(255,69,58,0.14);border-color:rgba(255,69,58,0.38);display:none">Verbinding verbreken</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let txs = [], goals = [];
+let curType = 'income';
+let curM = new Date().getMonth(), curY = new Date().getFullYear();
+let syncKey = '';
+let pollTimer = null;
+let lastRemoteTs = 0;
+
+const MONTHS = ['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+const CAT_COLORS = {
+  '🏠 Huur':'#60a5fa','🛒 Boodschappen':'#6ee7b7','🚗 Vervoer':'#f59e0b',
+  '🍽️ Uit eten':'#f472b6','👗 Kleding':'#a78bfa','💊 Gezondheid':'#34d399',
+  '📱 Abonnementen':'#fb7185','🎮 Entertainment':'#fbbf24','🖨️ 3D Print':'#22d3ee',
+  '💰 Salaris':'#6ee7b7','💸 Overig':'#9ca3af'
+};
+
+// ===== LOCAL STORAGE =====
+function lSave() {
+  try {
+    localStorage.setItem('bgt_txs', JSON.stringify(txs));
+    localStorage.setItem('bgt_goals', JSON.stringify(goals));
+    localStorage.setItem('bgt_ts', Date.now().toString());
+    if (syncKey) localStorage.setItem('bgt_key', syncKey);
+  } catch(e) {}
+}
+
+function lLoad() {
+  try {
+    txs = JSON.parse(localStorage.getItem('bgt_txs')) || [];
+    goals = JSON.parse(localStorage.getItem('bgt_goals')) || [];
+    syncKey = localStorage.getItem('bgt_key') || '';
+    lastRemoteTs = parseInt(localStorage.getItem('bgt_remote_ts') || '0');
+  } catch(e) { txs = []; goals = []; }
+}
+
+// ===== CLOUD SYNC (window.storage) =====
+async function cloudPush() {
+  if (!syncKey || !window.storage) return;
+  try {
+    const ts = Date.now();
+    localStorage.setItem('bgt_ts', ts.toString());
+    await window.storage.set('bgt_' + syncKey, JSON.stringify({ txs, goals, ts }), true);
+  } catch(e) {}
+}
+
+async function cloudPull(silent) {
+  if (!syncKey || !window.storage) return;
+  try {
+    const res = await window.storage.get('bgt_' + syncKey, true);
+    if (!res) return;
+    const d = JSON.parse(res.value);
+    const myTs = parseInt(localStorage.getItem('bgt_ts') || '0');
+    if (d.ts > myTs && d.ts !== lastRemoteTs) {
+      lastRemoteTs = d.ts;
+      localStorage.setItem('bgt_remote_ts', d.ts.toString());
+      txs = d.txs || [];
+      goals = d.goals || [];
+      lSave();
+      render();
+      if (!silent) toast('🔄 Gesynchroniseerd!');
+    }
+  } catch(e) {}
+}
+
+function startPoll() {
+  if (pollTimer) clearInterval(pollTimer);
+  if (!syncKey) return;
+  pollTimer = setInterval(() => cloudPull(false), 15000);
+}
+
+async function saveAndSync() {
+  lSave();
+  await cloudPush();
+}
+
+// ===== SYNC MODAL =====
+function openSync() {
+  document.getElementById('overlay').classList.add('open');
+  if (syncKey) document.getElementById('syncCode').value = syncKey;
+}
+function closeSync() { document.getElementById('overlay').classList.remove('open'); }
+function handleOverlay(e) { if (e.target === document.getElementById('overlay')) closeSync(); }
+
+async function connectSync() {
+  const raw = document.getElementById('syncCode').value.trim();
+  const code = raw.toLowerCase().replace(/\s+/g,'-');
+  if (!code || code.length < 3) { toast('⚠️ Code moet minstens 3 tekens zijn'); return; }
+  syncKey = code;
+  lSave();
+  await cloudPull(true);
+  await cloudPush();
+  startPoll();
+  updateSyncUI();
+  closeSync();
+  toast('✅ Verbonden! Gebruik code: ' + code);
+}
+
+function disconnectSync() {
+  syncKey = '';
+  localStorage.removeItem('bgt_key');
+  if (pollTimer) clearInterval(pollTimer);
+  updateSyncUI();
+  closeSync();
+  toast('🔌 Sync uitgeschakeld');
+}
+
+function updateSyncUI() {
+  const pill = document.getElementById('syncPill');
+  const lbl = document.getElementById('syncLbl');
+  const disc = document.getElementById('discBtn');
+  if (syncKey) {
+    pill.classList.add('on');
+    lbl.textContent = syncKey;
+    disc.style.display = 'block';
+  } else {
+    pill.classList.remove('on');
+    lbl.textContent = 'Sync instellen';
+    disc.style.display = 'none';
+  }
+}
+
+// ===== TOAST =====
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ===== NAV =====
+function goPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  render();
+}
+
+function changeMon(d) {
+  curM += d;
+  if (curM < 0) { curM = 11; curY--; }
+  if (curM > 11) { curM = 0; curY++; }
+  render();
+}
+
+// ===== TYPE =====
+function setType(t) {
+  curType = t;
+  document.getElementById('bt-inc').className = 't-btn' + (t==='income' ? ' s-inc' : '');
+  document.getElementById('bt-exp').className = 't-btn' + (t==='expense' ? ' s-exp' : '');
+}
+
+// ===== ADD TX =====
+async function addTx() {
+  const name = document.getElementById('txName').value.trim();
+  const amt = parseFloat(document.getElementById('txAmt').value);
+  const cat = document.getElementById('txCat').value;
+  const date = document.getElementById('txDate').value || new Date().toISOString().split('T')[0];
+  if (!name) { toast('⚠️ Vul een omschrijving in'); return; }
+  if (!amt || amt <= 0) { toast('⚠️ Vul een geldig bedrag in'); return; }
+  txs.push({ id: Date.now(), type: curType, name, amount: amt, cat, date });
+  await saveAndSync();
+  document.getElementById('txName').value = '';
+  document.getElementById('txAmt').value = '';
+  toast('✅ Toegevoegd');
+  goPage('overzicht', document.querySelector('.nav-tab'));
+}
+
+async function delTx(id) {
+  if (!confirm('Verwijderen?')) return;
+  txs = txs.filter(t => t.id !== id);
+  await saveAndSync();
+  render();
+}
+
+// ===== GOALS =====
+async function addGoal() {
+  const name = document.getElementById('gName').value.trim();
+  const target = parseFloat(document.getElementById('gTarget').value);
+  const current = parseFloat(document.getElementById('gCurrent').value) || 0;
+  const date = document.getElementById('gDate').value;
+  if (!name) { toast('⚠️ Vul een naam in'); return; }
+  if (!target || target <= 0) { toast('⚠️ Vul een doelbedrag in'); return; }
+  goals.push({ id: Date.now(), name, target, current, date });
+  await saveAndSync();
+  document.getElementById('gName').value = '';
+  document.getElementById('gTarget').value = '';
+  document.getElementById('gCurrent').value = '';
+  document.getElementById('gDate').value = '';
+  render();
+  toast('🎯 Spaardoel toegevoegd');
+}
+
+async function delGoal(id) {
+  if (!confirm('Doel verwijderen?')) return;
+  goals = goals.filter(g => g.id !== id);
+  await saveAndSync();
+  render();
+}
+
+// ===== FORMAT =====
+const fmt = n => '€' + n.toFixed(2).replace('.', ',');
+const monTxs = () => txs.filter(t => { const d = new Date(t.date); return d.getMonth()===curM && d.getFullYear()===curY; });
+
+// ===== RENDER =====
+function render() {
+  document.getElementById('monLbl').textContent = MONTHS[curM] + ' ' + curY;
+  const mt = monTxs();
+  const inc = mt.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0);
+  const exp = mt.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0);
+  const bal = inc - exp;
+  document.getElementById('totInc').textContent = fmt(inc);
+  document.getElementById('totExp').textContent = fmt(exp);
+  const be = document.getElementById('totBal');
+  be.textContent = fmt(bal);
+  be.className = 'sum-val ' + (bal >= 0 ? 'c-inc' : 'c-exp');
+  renderDonut(mt);
+  renderBar();
+  renderList(mt);
+  renderGoals();
+}
+
+function renderDonut(mt) {
+  const area = document.getElementById('donutArea');
+  const exp = mt.filter(t=>t.type==='expense');
+  if (!exp.length) { area.innerHTML = '<div class="empty"><div class="empty-ico">🍩</div><div class="empty-txt">Nog geen uitgaven</div></div>'; return; }
+  const cats = {}; exp.forEach(t => { cats[t.cat] = (cats[t.cat]||0) + t.amount; });
+  const total = Object.values(cats).reduce((a,v)=>a+v,0);
+  const items = Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const r=44, cx=54, cy=54, sw=19, circ=2*Math.PI*r;
+  let offset=0;
+  const segs = items.map(([cat,val]) => {
+    const dash = (val/total)*circ;
+    const c = CAT_COLORS[cat]||'#9ca3af';
+    const s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-dasharray="${dash} ${circ-dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" opacity="0.88"/>`;
+    offset += dash; return s;
+  });
+  const leg = items.map(([cat,val]) => {
+    const pct=Math.round(val/total*100), c=CAT_COLORS[cat]||'#9ca3af', short=cat.split(' ').slice(1).join(' ');
+    return `<div class="leg-item"><div class="leg-dot" style="background:${c}"></div><div class="leg-lbl">${short}</div><div class="leg-pct" style="color:${c}">${pct}%</div></div>`;
+  }).join('');
+  area.innerHTML = `<div class="donut-container"><svg width="108" height="108" viewBox="0 0 108 108">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="${sw}"/>
+    ${segs.join('')}
+    <text x="${cx}" y="${cy+4}" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="10" font-family="-apple-system,sans-serif">${fmt(total)}</text>
+    </svg><div class="donut-legend">${leg}</div></div>`;
+}
+
+function renderBar() {
+  const c = document.getElementById('barChart');
+  const mos = [];
+  for (let i=5;i>=0;i--) { let m=curM-i,y=curY; if(m<0){m+=12;y--;} mos.push({m,y,lbl:MONTHS[m].slice(0,3)}); }
+  const data = mos.map(({m,y,lbl}) => {
+    const t = txs.filter(tx=>{ const d=new Date(tx.date); return d.getMonth()===m&&d.getFullYear()===y; });
+    return { lbl, inc: t.filter(tx=>tx.type==='income').reduce((a,tx)=>a+tx.amount,0), exp: t.filter(tx=>tx.type==='expense').reduce((a,tx)=>a+tx.amount,0) };
+  });
+  const mx = Math.max(...data.map(d=>Math.max(d.inc,d.exp)),1);
+  c.innerHTML = data.map(d => `<div class="b-row">
+    <div class="b-lbl">${d.lbl}</div>
+    <div class="b-side">
+      <div class="b-track"><div class="b-fill" style="width:${d.inc/mx*100}%;background:var(--income);opacity:0.75"></div></div>
+      <div class="b-track"><div class="b-fill" style="width:${d.exp/mx*100}%;background:var(--expense);opacity:0.75"></div></div>
+    </div>
+    <div style="min-width:50px;text-align:right">
+      <div style="font-size:9px;color:var(--income)">${d.inc>0?fmt(d.inc):''}</div>
+      <div style="font-size:9px;color:var(--expense)">${d.exp>0?fmt(d.exp):''}</div>
+    </div>
+  </div>`).join('');
+}
+
+function renderList(mt) {
+  const list = document.getElementById('txList');
+  const sorted = (mt || monTxs()).sort((a,b) => new Date(b.date)-new Date(a.date));
+  document.getElementById('listLbl').textContent = sorted.length + ' transacties — ' + MONTHS[curM];
+  if (!sorted.length) { list.innerHTML = '<div class="empty"><div class="empty-ico">📭</div><div class="empty-txt">Geen transacties</div></div>'; return; }
+  list.innerHTML = sorted.map(t => {
+    const c = t.type==='income'?'var(--income)':'var(--expense)';
+    const s = t.type==='income'?'+':'-';
+    const ico = t.cat?t.cat.split(' ')[0]:'💸';
+    return `<div class="tx-item">
+      <div class="tx-ico">${ico}</div>
+      <div class="tx-info"><div class="tx-name">${t.name}</div><div class="tx-meta">${t.cat} · ${t.date}</div></div>
+      <div class="tx-amt" style="color:${c}">${s}${fmt(t.amount)}</div>
+      <button class="tx-del" onclick="delTx(${t.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function renderGoals() {
+  const list = document.getElementById('goalList');
+  if (!list) return;
+  if (!goals.length) { list.innerHTML = '<div class="empty" style="margin-top:8px"><div class="empty-ico">🎯</div><div class="empty-txt">Nog geen spaardoelen</div></div>'; return; }
+  list.innerHTML = goals.map(g => {
+    const pct = Math.min(Math.round(g.current/g.target*100),100);
+    return `<div class="goal-card">
+      <div class="goal-head">
+        <div><div class="goal-name">${g.name}</div><div class="goal-sub">${fmt(g.current)} van ${fmt(g.target)}${g.date?' · '+g.date:''}</div></div>
+        <div style="display:flex;align-items:center;gap:8px"><div class="goal-pct">${pct}%</div><button class="tx-del" onclick="delGoal(${g.id})">✕</button></div>
+      </div>
+      <div class="goal-track"><div class="goal-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ===== INIT =====
+lLoad();
+document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+if (syncKey) { updateSyncUI(); startPoll(); cloudPull(true); }
+render();
+</script>
+</body>
+</html>
